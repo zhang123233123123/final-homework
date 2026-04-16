@@ -67,8 +67,9 @@ check_prerequisites() {
 # 配置参数
 ###########################################
 
-NETWORK_STARTUP_WAIT=10
+NETWORK_STARTUP_WAIT=15
 CHAINCODE_INIT_WAIT=5
+RAFT_ELECTION_WAIT=20
 
 DOMAIN="togettoyou.com"
 ORG1_DOMAIN="org1.${DOMAIN}"
@@ -189,7 +190,7 @@ main() {
     execute_with_timer "orderer1 加入通道" "osnadmin_join 1 9443"
     execute_with_timer "orderer2 加入通道" "osnadmin_join 2 9443"
     execute_with_timer "orderer3 加入通道" "osnadmin_join 3 9443"
-    wait_for "等待 Raft 选举完成（5秒）" 5
+    wait_for "等待 Raft 选举完成（${RAFT_ELECTION_WAIT}秒）" $RAFT_ELECTION_WAIT
 
     # 步骤 8: Peer 加入通道
     show_progress 8 "Peer 加入通道" $start_time
@@ -225,17 +226,17 @@ main() {
         "$CLI_CMD \"$Org1Peer0Cli peer lifecycle chaincode approveformyorg \
         -o $ORDERER1_ADDRESS --channelID $ChannelName --name $ChainCodeName \
         --version $Version --package-id $PackageID --sequence $Sequence \
-        --tls --cafile $ORDERER_CA\""
+        --tls --cafile $ORDERER_CA --waitForEvent --waitForEventTimeout 120s\""
     execute_with_timer "Org2 批准" \
         "$CLI_CMD \"$Org2Peer0Cli peer lifecycle chaincode approveformyorg \
         -o $ORDERER1_ADDRESS --channelID $ChannelName --name $ChainCodeName \
         --version $Version --package-id $PackageID --sequence $Sequence \
-        --tls --cafile $ORDERER_CA\""
+        --tls --cafile $ORDERER_CA --waitForEvent --waitForEventTimeout 120s\""
     execute_with_timer "Org3 批准" \
         "$CLI_CMD \"$Org3Peer0Cli peer lifecycle chaincode approveformyorg \
         -o $ORDERER1_ADDRESS --channelID $ChannelName --name $ChainCodeName \
         --version $Version --package-id $PackageID --sequence $Sequence \
-        --tls --cafile $ORDERER_CA\""
+        --tls --cafile $ORDERER_CA --waitForEvent --waitForEventTimeout 120s\""
 
     # 步骤 12: 提交链码
     show_progress 12 "提交链码" $start_time
@@ -245,7 +246,8 @@ main() {
         --version $Version --sequence $Sequence --tls --cafile $ORDERER_CA \
         --peerAddresses $ORG1_PEER0_ADDRESS --tlsRootCertFiles $ORG1_PEER0_TLS_ROOTCERT_FILE \
         --peerAddresses $ORG2_PEER0_ADDRESS --tlsRootCertFiles $ORG2_PEER0_TLS_ROOTCERT_FILE \
-        --peerAddresses $ORG3_PEER0_ADDRESS --tlsRootCertFiles $ORG3_PEER0_TLS_ROOTCERT_FILE\""
+        --peerAddresses $ORG3_PEER0_ADDRESS --tlsRootCertFiles $ORG3_PEER0_TLS_ROOTCERT_FILE \
+        --waitForEvent --waitForEventTimeout 120s\""
 
     # 步骤 13: 初始化并验证
     show_progress 13 "初始化并验证" $start_time
