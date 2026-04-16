@@ -238,6 +238,8 @@ main() {
         --version $Version --package-id $PackageID --sequence $Sequence \
         --tls --cafile $ORDERER_CA --waitForEvent=false\""
 
+    wait_for "等待批准事务上链（10秒）" 10
+
     # 步骤 12: 提交链码
     show_progress 12 "提交链码" $start_time
     execute_with_timer "提交链码定义" \
