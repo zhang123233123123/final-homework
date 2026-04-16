@@ -1,0 +1,19 @@
+# Fabric 网络生成文件（install.sh 动态生成，不入库）
+network/config/
+network/crypto-config/
+network/data/
+
+# Go（server 的 vendor 不入库；chaincode/vendor 需入库，供容器内离线打包）
+application/server/vendor/
+*.test
+*.out
+
+# Node.js
+node_modules/
+dist/
+.env
+
+# IDE
+.DS_Store
+.idea/
+.vscode/

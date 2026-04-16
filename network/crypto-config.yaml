@@ -1,0 +1,38 @@
+# 网络拓扑定义，方便 cryptogen 用来生成各个组织节点的证书和秘钥
+OrdererOrgs:
+  - Name: Orderer
+    Domain: togettoyou.com
+    EnableNodeOUs: true
+    CommonName: orderer
+    Specs:
+      - Hostname: orderer1
+        CommonName: "{{.Hostname}}.{{.Domain}}"
+      - Hostname: orderer2
+        CommonName: "{{.Hostname}}.{{.Domain}}"
+      - Hostname: orderer3
+        CommonName: "{{.Hostname}}.{{.Domain}}"
+
+PeerOrgs:
+  - Name: Org1
+    Domain: org1.togettoyou.com
+    EnableNodeOUs: true
+    Template:
+      Count: 2
+    Users:
+      Count: 1
+
+  - Name: Org2
+    Domain: org2.togettoyou.com
+    EnableNodeOUs: true
+    Template:
+      Count: 2
+    Users:
+      Count: 1
+
+  - Name: Org3
+    Domain: org3.togettoyou.com
+    EnableNodeOUs: true
+    Template:
+      Count: 2
+    Users:
+      Count: 1
