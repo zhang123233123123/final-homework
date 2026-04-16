@@ -1,0 +1,34 @@
+networks:
+  fabric_togettoyou_network:
+    name: fabric_togettoyou_network
+    external: true
+
+services:
+  fabric-realty.server:
+    build: ./server
+    container_name: fabric-realty.server
+    volumes:
+      - /usr/share/zoneinfo/Asia/Shanghai:/usr/share/zoneinfo/Asia/Shanghai
+      - ./../network/crypto-config:/network/crypto-config
+      - ./../network/data/application:/app/data
+    networks:
+      - fabric_togettoyou_network
+
+  fabric-realty.web:
+    build: ./web
+    container_name: fabric-realty.web
+    ports:
+      - "8000:80"
+    networks:
+      - fabric_togettoyou_network
+    depends_on:
+      - fabric-realty.server
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: fabric-realty.cloudflared
+    command: tunnel --no-autoupdate --url http://fabric-realty.web:80
+    networks:
+      - fabric_togettoyou_network
+    depends_on:
+      - fabric-realty.web

@@ -1,4 +1,4 @@
-FROM node:16.17.1-alpine AS web
+FROM node:22-alpine AS web
 WORKDIR /app
 COPY package*.json ./
 RUN npm config set registry https://registry.npmmirror.com && npm install
