@@ -13,6 +13,8 @@ log_success() { echo -e "${GREEN}[SUCCESS]${NC} $1"; }
 log_warning() { echo -e "${YELLOW}[WARNING]${NC} $1"; }
 log_error()   { echo -e "${RED}[ERROR]${NC} $1"; }
 
+export PATH="/usr/local/bin:/opt/homebrew/bin:$HOME/.docker/bin:$PATH"
+
 echo -e "\n${RED}================================${NC}"
 echo -e "${RED}   Fabric-Realty 一键卸载脚本   ${NC}"
 echo -e "${RED}================================${NC}\n"
