@@ -226,17 +226,17 @@ main() {
         "$CLI_CMD \"$Org1Peer0Cli peer lifecycle chaincode approveformyorg \
         -o $ORDERER1_ADDRESS --channelID $ChannelName --name $ChainCodeName \
         --version $Version --package-id $PackageID --sequence $Sequence \
-        --tls --cafile $ORDERER_CA --waitForEvent --waitForEventTimeout 120s\""
+        --tls --cafile $ORDERER_CA\""
     execute_with_timer "Org2 批准" \
         "$CLI_CMD \"$Org2Peer0Cli peer lifecycle chaincode approveformyorg \
         -o $ORDERER1_ADDRESS --channelID $ChannelName --name $ChainCodeName \
         --version $Version --package-id $PackageID --sequence $Sequence \
-        --tls --cafile $ORDERER_CA --waitForEvent --waitForEventTimeout 120s\""
+        --tls --cafile $ORDERER_CA\""
     execute_with_timer "Org3 批准" \
         "$CLI_CMD \"$Org3Peer0Cli peer lifecycle chaincode approveformyorg \
         -o $ORDERER1_ADDRESS --channelID $ChannelName --name $ChainCodeName \
         --version $Version --package-id $PackageID --sequence $Sequence \
-        --tls --cafile $ORDERER_CA --waitForEvent --waitForEventTimeout 120s\""
+        --tls --cafile $ORDERER_CA\""
 
     # 步骤 12: 提交链码
     show_progress 12 "提交链码" $start_time
