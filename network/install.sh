@@ -209,8 +209,8 @@ main() {
     # 步骤 10: 安装链码（预先拉取链码构建镜像，避免 peer 内部拉取失败）
     show_progress 10 "安装链码" $start_time
     log_info "预拉取链码构建镜像..."
-    docker pull hyperledger/fabric-ccenv:3.1.4 2>/dev/null || true
-    docker pull hyperledger/fabric-baseos:3.1.4 2>/dev/null || true
+    docker pull hyperledger/fabric-ccenv:3.1.4 || { log_error "拉取 fabric-ccenv:3.1.4 失败，请检查网络后重试"; exit 1; }
+    docker pull hyperledger/fabric-baseos:3.1.4 || { log_error "拉取 fabric-baseos:3.1.4 失败，请检查网络后重试"; exit 1; }
     execute_with_timer "Org1Peer0 安装" "$CLI_CMD \"$Org1Peer0Cli peer lifecycle chaincode install ${CHAINCODE_PACKAGE}\""
     execute_with_timer "Org1Peer1 安装" "$CLI_CMD \"$Org1Peer1Cli peer lifecycle chaincode install ${CHAINCODE_PACKAGE}\""
     execute_with_timer "Org2Peer0 安装" "$CLI_CMD \"$Org2Peer0Cli peer lifecycle chaincode install ${CHAINCODE_PACKAGE}\""
