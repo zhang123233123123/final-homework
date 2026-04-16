@@ -114,10 +114,6 @@ Application: &ApplicationDefaults
 
 Orderer: &OrdererDefaults
   OrdererType: etcdraft
-  Addresses:
-    - orderer1.togettoyou.com:7050
-    - orderer2.togettoyou.com:7050
-    - orderer3.togettoyou.com:7050
   BatchTimeout: 2s
   BatchSize:
     MaxMessageCount: 10
