@@ -43,6 +43,7 @@ wait_for() {
 }
 
 TOTAL_STEPS=13
+NETWORK_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 show_progress() {
     local step=$1 name=$2 start=${3:-}
     local tags=("" "🔧[环境]" "🧹[清理]" "🛠️[工具]" "🔑[证书]" "📦[通道块]"
@@ -88,6 +89,9 @@ Version="1.0.0"
 Sequence="1"
 CHAINCODE_PATH="/opt/gopath/src/chaincode"
 CHAINCODE_PACKAGE="${CHAINCODE_PATH}/chaincode_${Version}.tar.gz"
+
+# 使用 fabric-peer:3.1.4 镜像运行需要与 Fabric 3.x 兼容的命令（approve/commit/invoke/query）
+PEER_CMD="docker run --rm --network fabric_togettoyou_network -v ${NETWORK_DIR}/crypto-config:${CRYPTO_PATH} -v ${NETWORK_DIR}/../chaincode:${CHAINCODE_PATH} -v ${NETWORK_DIR}/config:${CONFIG_PATH} hyperledger/fabric-peer:3.1.4 bash -c"
 
 ORDERER1_ADDRESS="orderer1.${DOMAIN}:7050"
 ORDERER_CA="${CRYPTO_PATH}/ordererOrganizations/${DOMAIN}/orderers/orderer1.${DOMAIN}/msp/tlscacerts/tlsca.${DOMAIN}-cert.pem"
@@ -209,9 +213,10 @@ main() {
 
     # 步骤 10: 安装链码（预先拉取链码构建镜像，避免 peer 内部拉取失败）
     show_progress 10 "安装链码" $start_time
-    log_info "预拉取链码构建镜像..."
+    log_info "预拉取链码构建镜像及 peer 工具镜像..."
     docker pull hyperledger/fabric-ccenv:3.1.4 || { log_error "拉取 fabric-ccenv:3.1.4 失败，请检查网络后重试"; exit 1; }
     docker pull hyperledger/fabric-baseos:3.1.4 || { log_error "拉取 fabric-baseos:3.1.4 失败，请检查网络后重试"; exit 1; }
+    docker pull hyperledger/fabric-peer:3.1.4 || { log_error "拉取 fabric-peer:3.1.4 失败，请检查网络后重试"; exit 1; }
     execute_with_timer "Org1Peer0 安装" "$CLI_CMD \"$Org1Peer0Cli peer lifecycle chaincode install ${CHAINCODE_PACKAGE}\""
     execute_with_timer "Org1Peer1 安装" "$CLI_CMD \"$Org1Peer1Cli peer lifecycle chaincode install ${CHAINCODE_PACKAGE}\""
     execute_with_timer "Org2Peer0 安装" "$CLI_CMD \"$Org2Peer0Cli peer lifecycle chaincode install ${CHAINCODE_PACKAGE}\""
@@ -223,27 +228,32 @@ main() {
     show_progress 11 "批准链码" $start_time
     PackageID=$($CLI_CMD "$Org1Peer0Cli peer lifecycle chaincode calculatepackageid ${CHAINCODE_PACKAGE}")
     execute_with_timer "Org1 批准" \
-        "$CLI_CMD \"$Org1Peer0Cli peer lifecycle chaincode approveformyorg \
+        "$PEER_CMD \"$Org1Peer0Cli peer lifecycle chaincode approveformyorg \
         -o $ORDERER1_ADDRESS --channelID $ChannelName --name $ChainCodeName \
         --version $Version --package-id $PackageID --sequence $Sequence \
-        --tls --cafile $ORDERER_CA --waitForEvent=false\""
+        --tls --cafile $ORDERER_CA --waitForEvent --waitForEventTimeout 60s\""
     execute_with_timer "Org2 批准" \
-        "$CLI_CMD \"$Org2Peer0Cli peer lifecycle chaincode approveformyorg \
+        "$PEER_CMD \"$Org2Peer0Cli peer lifecycle chaincode approveformyorg \
         -o $ORDERER1_ADDRESS --channelID $ChannelName --name $ChainCodeName \
         --version $Version --package-id $PackageID --sequence $Sequence \
-        --tls --cafile $ORDERER_CA --waitForEvent=false\""
+        --tls --cafile $ORDERER_CA --waitForEvent --waitForEventTimeout 60s\""
     execute_with_timer "Org3 批准" \
-        "$CLI_CMD \"$Org3Peer0Cli peer lifecycle chaincode approveformyorg \
+        "$PEER_CMD \"$Org3Peer0Cli peer lifecycle chaincode approveformyorg \
         -o $ORDERER1_ADDRESS --channelID $ChannelName --name $ChainCodeName \
         --version $Version --package-id $PackageID --sequence $Sequence \
-        --tls --cafile $ORDERER_CA --waitForEvent=false\""
+        --tls --cafile $ORDERER_CA --waitForEvent --waitForEventTimeout 60s\""
 
-    wait_for "等待批准事务上链（10秒）" 10
+    # 检查各组织批准情况
+    log_info "检查批准状态..."
+    $PEER_CMD "$Org1Peer0Cli peer lifecycle chaincode checkcommitreadiness \
+        --channelID $ChannelName --name $ChainCodeName \
+        --version $Version --sequence $Sequence \
+        --tls --cafile $ORDERER_CA --output json" || true
 
     # 步骤 12: 提交链码
     show_progress 12 "提交链码" $start_time
     execute_with_timer "提交链码定义" \
-        "$CLI_CMD \"$Org1Peer0Cli peer lifecycle chaincode commit \
+        "$PEER_CMD \"$Org1Peer0Cli peer lifecycle chaincode commit \
         -o $ORDERER1_ADDRESS --channelID $ChannelName --name $ChainCodeName \
         --version $Version --sequence $Sequence --tls --cafile $ORDERER_CA \
         --peerAddresses $ORG1_PEER0_ADDRESS --tlsRootCertFiles $ORG1_PEER0_TLS_ROOTCERT_FILE \
@@ -254,7 +264,7 @@ main() {
     # 步骤 13: 初始化并验证
     show_progress 13 "初始化并验证" $start_time
     execute_with_timer "初始化链码" \
-        "$CLI_CMD \"$Org1Peer0Cli peer chaincode invoke \
+        "$PEER_CMD \"$Org1Peer0Cli peer chaincode invoke \
         -o $ORDERER1_ADDRESS -C $ChannelName -n $ChainCodeName \
         -c '{\\\"function\\\":\\\"InitLedger\\\",\\\"Args\\\":[]}' \
         --tls --cafile $ORDERER_CA \
@@ -264,7 +274,7 @@ main() {
 
     wait_for "等待链码初始化（${CHAINCODE_INIT_WAIT}秒）" $CHAINCODE_INIT_WAIT
 
-    if $CLI_CMD "$Org1Peer0Cli peer chaincode query -C $ChannelName -n $ChainCodeName -c '{\"Args\":[\"Hello\"]}'" 2>&1 | grep -q "hello"; then
+    if $PEER_CMD "$Org1Peer0Cli peer chaincode query -C $ChannelName -n $ChainCodeName -c '{\"Args\":[\"Hello\"]}'" 2>&1 | grep -q "hello"; then
         log_success "【恭喜！】network 部署成功 (总耗时: $(time_elapsed $start_time))"
         exit 0
     fi

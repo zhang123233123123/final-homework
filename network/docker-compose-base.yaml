@@ -40,8 +40,9 @@ services:
       - CORE_VM_DOCKER_HOSTCONFIG_NETWORKMODE=fabric_togettoyou_network
       - CORE_CHAINCODE_BUILDER=hyperledger/fabric-ccenv:3.1.4
       - CORE_CHAINCODE_GOLANG_RUNTIME=hyperledger/fabric-baseos:3.1.4
-      - CORE_PEER_GOSSIP_USELEADERELECTION=true
-      - CORE_PEER_GOSSIP_ORGLEADER=false
+      # Fabric v3.x 已移除 gossip 区块分发；每个 peer 直接从 orderer 拉取区块
+      - CORE_PEER_GOSSIP_USELEADERELECTION=false
+      - CORE_PEER_GOSSIP_ORGLEADER=true
       - CORE_LEDGER_STATE_STATEDATABASE=goleveldb
       - CORE_PEER_MSPCONFIGPATH=/etc/hyperledger/peer/msp
       # Peer TLS
